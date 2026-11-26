@@ -1,0 +1,119 @@
+services:
+  db:
+    image: postgres:16-alpine
+    container_name: cxr-verify-db
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-cxr}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-cxr}
+      POSTGRES_DB: ${POSTGRES_DB:-cxr_verify}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    ports:
+      - "5432:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-cxr} -d ${POSTGRES_DB:-cxr_verify}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    networks:
+      - cxr-network
+
+  redis:
+    image: redis:7-alpine
+    container_name: cxr-verify-redis
+    ports:
+      - "6379:6379"
+    volumes:
+      - redisdata:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    networks:
+      - cxr-network
+
+  api:
+    build:
+      context: ..
+      dockerfile: apps/api/Dockerfile
+    container_name: cxr-verify-api
+    environment:
+      - DATABASE_URL=postgresql+asyncpg://${POSTGRES_USER:-cxr}:${POSTGRES_PASSWORD:-cxr}@db:5432/${POSTGRES_DB:-cxr_verify}
+      - REDIS_URL=redis://redis:6379/0
+      - SECRET_KEY=${SECRET_KEY:-dev-secret-change-in-production}
+      - DEBUG=${DEBUG:-true}
+      - MODEL_PROVIDER=${MODEL_PROVIDER:-mock}
+      - STORAGE_BACKEND=local
+      - UPLOAD_DIR=/app/uploads
+      - CELERY_BROKER_URL=redis://redis:6379/1
+      - CELERY_RESULT_BACKEND=redis://redis:6379/2
+    volumes:
+      - ../apps/api/app:/app/app
+      - uploads:/app/uploads
+    ports:
+      - "8000:8000"
+    depends_on:
+      db:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8000/ready"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+    networks:
+      - cxr-network
+
+  worker:
+    build:
+      context: ..
+      dockerfile: apps/api/Dockerfile
+    container_name: cxr-verify-worker
+    command: celery -A app.worker worker --loglevel=info
+    environment:
+      - DATABASE_URL=postgresql+asyncpg://${POSTGRES_USER:-cxr}:${POSTGRES_PASSWORD:-cxr}@db:5432/${POSTGRES_DB:-cxr_verify}
+      - REDIS_URL=redis://redis:6379/0
+      - SECRET_KEY=${SECRET_KEY:-dev-secret-change-in-production}
+      - DEBUG=${DEBUG:-true}
+      - MODEL_PROVIDER=${MODEL_PROVIDER:-mock}
+      - STORAGE_BACKEND=local
+      - UPLOAD_DIR=/app/uploads
+      - CELERY_BROKER_URL=redis://redis:6379/1
+      - CELERY_RESULT_BACKEND=redis://redis:6379/2
+    volumes:
+      - ../apps/api/app:/app/app
+      - uploads:/app/uploads
+    depends_on:
+      db:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    networks:
+      - cxr-network
+
+  web:
+    build:
+      context: ../apps/web
+      dockerfile: Dockerfile
+    container_name: cxr-verify-web
+    environment:
+      - NEXT_PUBLIC_API_URL=http://localhost:8000
+      - NEXT_PUBLIC_WS_URL=ws://localhost:8000
+    ports:
+      - "3000:3000"
+    depends_on:
+      api:
+        condition: service_healthy
+    networks:
+      - cxr-network
+
+volumes:
+  pgdata:
+  redisdata:
+  uploads:
+
+networks:
+  cxr-network:
+    driver: bridge

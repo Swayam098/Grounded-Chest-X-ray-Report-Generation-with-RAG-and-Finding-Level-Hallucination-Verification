@@ -1,0 +1,83 @@
+# Environment and secrets
+.env
+.env.local
+.env.*.local
+*.pem
+*.key
+*.crt
+
+# Data directories (gitignored per CLAUDE.md)
+data/
+uploads/
+weights/
+models/
+
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+.coverage
+htmlcov/
+.mypy_cache/
+.ruff_cache/
+.venv/
+venv/
+dist/
+build/
+*.egg-info/
+pip-wheel-metadata/
+
+# Node.js / Frontend
+node_modules/
+.next/
+out/
+dist/
+build/
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+.pnpm-store/
+
+# IDE
+.idea/
+.vscode/
+*.swp
+*.swo
+*~
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Docker
+docker-compose.override.yml
+
+# Test artifacts
+.coverage
+coverage/
+.nyc_output/
+playwright-report/
+test-results/
+
+# Type generation
+apps/web/src/lib/api/schema.ts
+
+# ML artifacts
+ml/runs/
+ml/checkpoints/
+ml/results/*.json
+!ml/results/ablation.json
+ml/data/
+
+# Alembic
+apps/api/alembic/versions/*.py
+!apps/api/alembic/versions/__init__.py
+
+# Local development
+.local/
+*.local
+
+*.tsbuildinfo

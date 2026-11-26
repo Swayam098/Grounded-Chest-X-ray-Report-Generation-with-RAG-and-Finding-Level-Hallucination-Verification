@@ -1,0 +1,13 @@
+{
+  "disableClaudeAiConnectors": true,
+  "permissions": {
+    "deny": [
+      "Read(./data/**)",
+      "Read(./ml/runs/**)",
+      "Read(./ml/indexes/**)",
+      "Read(./**/*.dcm)",
+      "Read(./.env)",
+      "Read(./infra/.env)"
+    ]
+  }
+}
